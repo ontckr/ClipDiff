@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!--
+        LSUIElement = true makes this a menu bar–only app.
+        The app will NOT appear in the Dock or the Cmd+Tab app switcher.
+        This is required for a pure menu bar utility.
+    -->
+    <key>LSUIElement</key>
+    <true/>
+    
+    <!--
+        Privacy Description for Clipboard Access.
+        While macOS does not require explicit permission for clipboard access,
+        we document our usage here for transparency and App Store review.
+        
+        ClipDiff accesses the clipboard ONLY to:
+        - Read the last two copied text items for comparison
+        - All data is processed locally and never transmitted
+        - No data is persisted to disk
+        - Clipboard monitoring is purely ephemeral
+    -->
+    <key>NSHumanReadableCopyright</key>
+    <string>Copyright © 2025 Onat Çakır. All rights reserved.</string>
+    
+    <!-- App Transport Security - not needed as we make no network calls -->
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsArbitraryLoads</key>
+        <false/>
+    </dict>
+</dict>
+</plist>
+

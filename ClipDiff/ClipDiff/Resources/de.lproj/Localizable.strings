@@ -1,0 +1,72 @@
+/*
+  Localizable.strings (German)
+  ClipDiff
+
+  Created by Onat Çakır on 28.12.2025.
+*/
+
+// MARK: - Menu Bar
+"menu_bar_accessibility_label" = "ClipDiff - Zwischenablage-Vergleich";
+
+// MARK: - Popover View
+"previous_text" = "Vorherige";
+"current_text" = "Aktuelle";
+"no_text_copied" = "Noch kein Text kopiert";
+"compare_button" = "Vergleichen";
+"clear_history" = "Verlauf löschen";
+"texts_identical" = "Texte sind identisch";
+
+// MARK: - Diff Summary
+"differences_found" = "Unterschiede gefunden";
+"no_differences" = "Keine Unterschiede";
+"added_short" = "Hinzugefügt";
+"removed_short" = "Entfernt";
+"modified_short" = "Geändert";
+
+// MARK: - Diff Detail Window
+"diff_window_title" = "ClipDiff - Vergleich";
+"search_placeholder" = "Suchen...";
+"show_changes_only" = "Nur Änderungen";
+"no_diff_available" = "Kein Vergleich verfügbar";
+"copy_two_texts_hint" = "Kopieren Sie zwei verschiedene Texte zum Vergleichen";
+
+// MARK: - Diff Types
+"line_added" = "Hinzugefügt";
+"line_removed" = "Entfernt";
+"line_modified" = "Geändert";
+"line_unchanged" = "Unverändert";
+
+// MARK: - Settings
+"settings_title" = "Einstellungen";
+"back_button" = "Zurück";
+
+// MARK: - Theme
+"theme_section" = "Design";
+"theme_system" = "System";
+"theme_light" = "Hell";
+"theme_dark" = "Dunkel";
+
+// MARK: - Language
+"language_section" = "Sprache";
+"language_system" = "System";
+
+// MARK: - About
+"about_section" = "Über";
+"app_description" = "Eine leichte Menüleisten-App, die Ihre Zwischenablage-Inhalte mit Wort-Hervorhebung vergleicht.";
+
+// MARK: - Privacy
+"privacy_footer" = "Alle Daten bleiben auf Ihrem Gerät";
+
+// MARK: - Login Item / Startup
+"startup_section" = "Autostart";
+"start_at_login" = "Bei Anmeldung starten";
+"start_at_login_description" = "ClipDiff automatisch beim Mac-Login starten";
+"login_item_prompt_title" = "Bei Anmeldung starten?";
+"login_item_prompt_message" = "Möchten Sie, dass ClipDiff automatisch gestartet wird, wenn Sie sich bei Ihrem Mac anmelden?\n\nSie können dies später in den Einstellungen ändern.";
+"login_item_prompt_yes" = "Ja";
+"login_item_prompt_no" = "Nein danke";
+
+// MARK: - Menu
+"menu_start_at_login" = "Bei Anmeldung starten";
+"menu_quit" = "ClipDiff beenden";
+

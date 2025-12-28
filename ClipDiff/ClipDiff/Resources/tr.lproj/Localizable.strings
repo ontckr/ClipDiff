@@ -1,0 +1,71 @@
+/*
+  Localizable.strings (Turkish)
+  ClipDiff
+
+  Created by Onat Çakır on 28.12.2025.
+*/
+
+// MARK: - Menu Bar
+"menu_bar_accessibility_label" = "ClipDiff - Pano Karşılaştırma";
+
+// MARK: - Popover View
+"previous_text" = "Önceki";
+"current_text" = "Şimdiki";
+"no_text_copied" = "Henüz metin kopyalanmadı";
+"compare_button" = "Karşılaştır";
+"clear_history" = "Geçmişi Temizle";
+"texts_identical" = "Metinler aynı";
+
+// MARK: - Diff Summary
+"differences_found" = "fark bulundu";
+"no_differences" = "Fark yok";
+"added_short" = "Eklenen";
+"removed_short" = "Silinen";
+"modified_short" = "Değişen";
+
+// MARK: - Diff Detail Window
+"diff_window_title" = "ClipDiff - Karşılaştırma";
+"search_placeholder" = "Ara...";
+"show_changes_only" = "Sadece değişiklikler";
+"no_diff_available" = "Karşılaştırma mevcut değil";
+"copy_two_texts_hint" = "Karşılaştırmak için iki farklı metin kopyalayın";
+
+// MARK: - Diff Types
+"line_added" = "Eklendi";
+"line_removed" = "Silindi";
+"line_modified" = "Değiştirildi";
+"line_unchanged" = "Değişmedi";
+
+// MARK: - Settings
+"settings_title" = "Ayarlar";
+"back_button" = "Geri";
+
+// MARK: - Theme
+"theme_section" = "Tema";
+"theme_system" = "Sistem";
+"theme_light" = "Açık";
+"theme_dark" = "Koyu";
+
+// MARK: - Language
+"language_section" = "Dil";
+"language_system" = "Sistem";
+
+// MARK: - About
+"about_section" = "Hakkında";
+"app_description" = "Pano içeriklerinizi kelime düzeyinde karşılaştıran hafif bir menü çubuğu uygulaması.";
+
+// MARK: - Privacy
+"privacy_footer" = "Tüm veriler cihazınızda kalır";
+
+// MARK: - Login Item / Startup
+"startup_section" = "Başlangıç";
+"start_at_login" = "Oturum Açılınca Başlat";
+"start_at_login_description" = "Mac'e giriş yaptığınızda ClipDiff otomatik başlar";
+"login_item_prompt_title" = "Oturum Açılınca Başlasın mı?";
+"login_item_prompt_message" = "Mac'inize giriş yaptığınızda ClipDiff'in otomatik olarak başlamasını ister misiniz?\n\nBu ayarı daha sonra Ayarlar'dan değiştirebilirsiniz.";
+"login_item_prompt_yes" = "Evet";
+"login_item_prompt_no" = "Hayır";
+
+// MARK: - Menu
+"menu_start_at_login" = "Oturum Açılınca Başlat";
+"menu_quit" = "ClipDiff'ten Çık";

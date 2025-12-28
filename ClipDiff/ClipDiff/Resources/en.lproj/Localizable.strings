@@ -1,0 +1,71 @@
+/*
+  Localizable.strings (English)
+  ClipDiff
+
+  Created by Onat Çakır on 28.12.2025.
+*/
+
+// MARK: - Menu Bar
+"menu_bar_accessibility_label" = "ClipDiff - Clipboard Comparison";
+
+// MARK: - Popover View
+"previous_text" = "Previous";
+"current_text" = "Current";
+"no_text_copied" = "No text copied yet";
+"compare_button" = "Compare";
+"clear_history" = "Clear History";
+"texts_identical" = "Texts are identical";
+
+// MARK: - Diff Summary
+"differences_found" = "differences found";
+"no_differences" = "No differences";
+"added_short" = "Added";
+"removed_short" = "Removed";
+"modified_short" = "Modified";
+
+// MARK: - Diff Detail Window
+"diff_window_title" = "ClipDiff - Comparison";
+"search_placeholder" = "Search...";
+"show_changes_only" = "Changes only";
+"no_diff_available" = "No comparison available";
+"copy_two_texts_hint" = "Copy two different texts to see the comparison";
+
+// MARK: - Diff Types
+"line_added" = "Added";
+"line_removed" = "Removed";
+"line_modified" = "Modified";
+"line_unchanged" = "Unchanged";
+
+// MARK: - Settings
+"settings_title" = "Settings";
+"back_button" = "Back";
+
+// MARK: - Theme
+"theme_section" = "Theme";
+"theme_system" = "System";
+"theme_light" = "Light";
+"theme_dark" = "Dark";
+
+// MARK: - Language
+"language_section" = "Language";
+"language_system" = "System";
+
+// MARK: - About
+"about_section" = "About";
+"app_description" = "A lightweight menu bar app that compares your clipboard contents with word-level highlighting.";
+
+// MARK: - Privacy
+"privacy_footer" = "All data stays on your device";
+
+// MARK: - Login Item / Startup
+"startup_section" = "Startup";
+"start_at_login" = "Start at Login";
+"start_at_login_description" = "Launch ClipDiff automatically when you log in";
+"login_item_prompt_title" = "Start at Login?";
+"login_item_prompt_message" = "Would you like ClipDiff to start automatically when you log in to your Mac?\n\nYou can change this later in Settings.";
+"login_item_prompt_yes" = "Yes";
+"login_item_prompt_no" = "No Thanks";
+
+// MARK: - Menu
+"menu_start_at_login" = "Start at Login";
+"menu_quit" = "Quit ClipDiff";

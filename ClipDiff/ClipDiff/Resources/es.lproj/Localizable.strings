@@ -1,0 +1,72 @@
+/*
+  Localizable.strings (Spanish)
+  ClipDiff
+
+  Created by Onat Çakır on 28.12.2025.
+*/
+
+// MARK: - Menu Bar
+"menu_bar_accessibility_label" = "ClipDiff - Comparación del portapapeles";
+
+// MARK: - Popover View
+"previous_text" = "Anterior";
+"current_text" = "Actual";
+"no_text_copied" = "Aún no hay texto copiado";
+"compare_button" = "Comparar";
+"clear_history" = "Borrar historial";
+"texts_identical" = "Los textos son idénticos";
+
+// MARK: - Diff Summary
+"differences_found" = "diferencias encontradas";
+"no_differences" = "Sin diferencias";
+"added_short" = "Añadido";
+"removed_short" = "Eliminado";
+"modified_short" = "Modificado";
+
+// MARK: - Diff Detail Window
+"diff_window_title" = "ClipDiff - Comparación";
+"search_placeholder" = "Buscar...";
+"show_changes_only" = "Solo cambios";
+"no_diff_available" = "No hay comparación disponible";
+"copy_two_texts_hint" = "Copie dos textos diferentes para comparar";
+
+// MARK: - Diff Types
+"line_added" = "Añadido";
+"line_removed" = "Eliminado";
+"line_modified" = "Modificado";
+"line_unchanged" = "Sin cambios";
+
+// MARK: - Settings
+"settings_title" = "Ajustes";
+"back_button" = "Atrás";
+
+// MARK: - Theme
+"theme_section" = "Tema";
+"theme_system" = "Sistema";
+"theme_light" = "Claro";
+"theme_dark" = "Oscuro";
+
+// MARK: - Language
+"language_section" = "Idioma";
+"language_system" = "Sistema";
+
+// MARK: - About
+"about_section" = "Acerca de";
+"app_description" = "Una aplicación ligera de barra de menú que compara el contenido del portapapeles con resaltado de palabras.";
+
+// MARK: - Privacy
+"privacy_footer" = "Todos los datos permanecen en tu dispositivo";
+
+// MARK: - Login Item / Startup
+"startup_section" = "Inicio";
+"start_at_login" = "Iniciar al arrancar";
+"start_at_login_description" = "Abrir ClipDiff automáticamente al iniciar sesión";
+"login_item_prompt_title" = "¿Iniciar al arrancar?";
+"login_item_prompt_message" = "¿Desea que ClipDiff se inicie automáticamente cuando inicie sesión en su Mac?\n\nPuede cambiar esto más tarde en Ajustes.";
+"login_item_prompt_yes" = "Sí";
+"login_item_prompt_no" = "No, gracias";
+
+// MARK: - Menu
+"menu_start_at_login" = "Iniciar al arrancar";
+"menu_quit" = "Salir de ClipDiff";
+
