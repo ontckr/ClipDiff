@@ -464,7 +464,11 @@ The easiest way to create a distributable DMG is using the included script:
 # 1. Build in Release mode (Xcode)
 #    Product → Scheme → Edit Scheme → Set to "Release" → ⌘B
 
-# 2. Run the DMG creator script
+# 2. (Optional) Configure signing and notarization
+#    See SETUP_SIGNING.md for detailed instructions
+#    Copy .dmg_config.example to .dmg_config and fill in your credentials
+
+# 3. Run the DMG creator script
 ./create_dmg.sh
 
 # Output: ClipDiff.dmg in the project root directory
@@ -472,9 +476,14 @@ The easiest way to create a distributable DMG is using the included script:
 
 The script automatically:
 - Locates the Release build in DerivedData
+- **Signs the app** with Developer ID (if configured)
 - Creates a staging area with ClipDiff.app and Applications alias
 - Generates a read-only DMG with drag-and-drop install UX
+- **Signs the DMG** (if configured)
+- **Notarizes the DMG** with Apple (if configured)
 - Cleans up all temporary files
+
+**⚠️ Important:** To avoid Gatekeeper warnings for users, you must configure code signing and notarization. See [SETUP_SIGNING.md](SETUP_SIGNING.md) for detailed setup instructions.
 
 ### Building for Release
 
@@ -543,9 +552,42 @@ rm -rf "${STAGING_DIR}"
 | LZFSE | `ULFO` | Apple's modern compression |
 | LZMA | `ULMO` | High compression ratio |
 
-### Code Signing
+### Code Signing & Notarization
 
-For distribution outside the App Store, sign with your Developer ID:
+**The `create_dmg.sh` script automatically handles signing and notarization** if you configure it. This is **required** to avoid Gatekeeper warnings for users downloading your DMG.
+
+#### Quick Setup
+
+1. **Create configuration file:**
+   ```bash
+   cp .dmg_config.example .dmg_config
+   ```
+
+2. **Edit `.dmg_config`** with your credentials:
+   ```bash
+   DEVELOPER_ID_NAME="Developer ID Application: Your Name (TEAM_ID)"
+   APPLE_ID="your@email.com"
+   APPLE_TEAM_ID="TEAM_ID"
+   NOTARIZATION_PASSWORD="@keychain:AC_PASSWORD"
+   ```
+
+3. **Store App-Specific Password in keychain:**
+   ```bash
+   xcrun notarytool store-credentials AC_PASSWORD \
+     --apple-id "your@email.com" \
+     --team-id "TEAM_ID"
+   ```
+
+4. **Run the script** - it will automatically sign and notarize:
+   ```bash
+   ./create_dmg.sh
+   ```
+
+See [SETUP_SIGNING.md](SETUP_SIGNING.md) for detailed step-by-step instructions.
+
+#### Manual Signing (Alternative)
+
+If you prefer to sign manually:
 
 ```bash
 # Sign the app with Developer ID
@@ -557,25 +599,15 @@ codesign --force --deep --options runtime \
 # Sign the DMG
 codesign --force --sign "Developer ID Application: Your Name (TEAM_ID)" \
   --timestamp ./ClipDiff.dmg
-```
 
-**Required certificates:**
-- `Developer ID Application` - for the app bundle
-- `Developer ID Installer` (optional) - for PKG installers
-
-### Notarization
-
-Apple requires notarization for apps distributed outside the App Store:
-
-```bash
-# 1. Submit for notarization
+# Notarize
 xcrun notarytool submit ./ClipDiff.dmg \
   --apple-id "your@email.com" \
   --team-id "TEAM_ID" \
   --password "@keychain:AC_PASSWORD" \
   --wait
 
-# 2. Staple the ticket to the DMG
+# Staple
 xcrun stapler staple ./ClipDiff.dmg
 ```
 
@@ -583,13 +615,12 @@ xcrun stapler staple ./ClipDiff.dmg
 
 | Step | Command/Action | Status |
 |------|----------------|--------|
+| Configure signing | Create `.dmg_config` (see SETUP_SIGNING.md) | ☐ |
 | Build Release | `xcodebuild -configuration Release` | ☐ |
-| Code Sign App | `codesign --options runtime` | ☐ |
-| Create DMG | `./create_dmg.sh` or `hdiutil` | ☐ |
-| Sign DMG | `codesign` | ☐ |
-| Notarize DMG | `xcrun notarytool submit` | ☐ |
-| Staple DMG | `xcrun stapler staple` | ☐ |
-| Test on clean Mac | Manual | ☐ |
+| Create DMG | `./create_dmg.sh` (auto-signs & notarizes) | ☐ |
+| Verify signature | `codesign -dv ClipDiff.dmg` | ☐ |
+| Verify notarization | `xcrun stapler validate ClipDiff.dmg` | ☐ |
+| Test on clean Mac | Download DMG and install | ☐ |
 
 ### Troubleshooting
 
@@ -607,6 +638,7 @@ xcrun stapler staple ./ClipDiff.dmg
 - All code must be signed with valid Developer ID
 - Notarization must be completed before distribution
 - DMG must also be signed and notarized
+- **Solution:** Use `./create_dmg.sh` with `.dmg_config` configured (see SETUP_SIGNING.md)
 
 **DMG mount issues:**
 - Verify DMG integrity: `hdiutil verify ClipDiff.dmg`

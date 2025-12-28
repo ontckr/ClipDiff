@@ -4,11 +4,23 @@
 # ClipDiff DMG Creator
 #===============================================================================
 # Creates a distributable DMG installer for ClipDiff using native macOS tools.
+# Automatically signs and notarizes the app and DMG if credentials are configured.
 #
 # Usage:
-#   ./create_dmg.sh [path-to-ClipDiff.app]
+#   ./create_dmg.sh [path-to-ClipDiff.app] [--skip-signing] [--skip-notarization]
 #
-# If no path is provided, the script will look in the default DerivedData location.
+# Environment variables (optional):
+#   DEVELOPER_ID_NAME - Full name of Developer ID certificate (e.g., "Developer ID Application: Your Name (TEAM_ID)")
+#   APPLE_ID - Apple ID for notarization
+#   APPLE_TEAM_ID - Team ID for notarization
+#   NOTARIZATION_PASSWORD - App-specific password (or use @keychain:AC_PASSWORD)
+#
+# Configuration file:
+#   Create .dmg_config in project root with:
+#     DEVELOPER_ID_NAME="Developer ID Application: Your Name (TEAM_ID)"
+#     APPLE_ID="your@email.com"
+#     APPLE_TEAM_ID="TEAM_ID"
+#     NOTARIZATION_PASSWORD="@keychain:AC_PASSWORD"
 #
 # Output:
 #   ClipDiff.dmg in the project root directory (same level as this script)
@@ -34,6 +46,16 @@ OUTPUT_DIR="${SCRIPT_DIR}"
 # Temporary directory for staging
 STAGING_DIR="${SCRIPT_DIR}/.dmg_staging"
 DMG_TEMP="${STAGING_DIR}/${DMG_NAME}_temp.dmg"
+
+# Signing and notarization flags
+SKIP_SIGNING=false
+SKIP_NOTARIZATION=false
+
+# Load configuration from .dmg_config if it exists
+CONFIG_FILE="${SCRIPT_DIR}/.dmg_config"
+if [ -f "${CONFIG_FILE}" ]; then
+    source "${CONFIG_FILE}"
+fi
 
 #-------------------------------------------------------------------------------
 # Functions
@@ -96,9 +118,149 @@ find_app() {
     return 1
 }
 
+check_app_signing() {
+    local app_path="$1"
+    if codesign -dv "${app_path}" 2>&1 | grep -q "code object is not signed"; then
+        return 1  # Not signed
+    else
+        return 0  # Signed
+    fi
+}
+
+sign_app() {
+    local app_path="$1"
+    local sign_identity="$2"
+    
+    if [ -z "$sign_identity" ]; then
+        print_error "No signing identity provided"
+        return 1
+    fi
+    
+    print_step "Signing ClipDiff.app with ${sign_identity}..."
+    
+    # Remove any existing signatures
+    codesign --remove-signature "${app_path}" 2>/dev/null || true
+    
+    # Sign with hardened runtime
+    if codesign --force --deep --options runtime \
+        --sign "${sign_identity}" \
+        --timestamp \
+        "${app_path}"; then
+        print_step "App signed successfully"
+        
+        # Verify signature
+        if codesign -vv --deep --strict "${app_path}" 2>&1 | grep -q "valid on disk"; then
+            print_step "Signature verified"
+            return 0
+        else
+            print_warning "Signature verification failed"
+            return 1
+        fi
+    else
+        print_error "Failed to sign app"
+        return 1
+    fi
+}
+
+sign_dmg() {
+    local dmg_path="$1"
+    local sign_identity="$2"
+    
+    if [ -z "$sign_identity" ]; then
+        print_error "No signing identity provided"
+        return 1
+    fi
+    
+    print_step "Signing DMG with ${sign_identity}..."
+    
+    if codesign --force --sign "${sign_identity}" \
+        --timestamp \
+        "${dmg_path}"; then
+        print_step "DMG signed successfully"
+        return 0
+    else
+        print_error "Failed to sign DMG"
+        return 1
+    fi
+}
+
+notarize_dmg() {
+    local dmg_path="$1"
+    local apple_id="$2"
+    local team_id="$3"
+    local password="$4"
+    
+    if [ -z "$apple_id" ] || [ -z "$team_id" ] || [ -z "$password" ]; then
+        print_warning "Notarization skipped: missing credentials"
+        return 1
+    fi
+    
+    print_step "Submitting DMG for notarization..."
+    print_step "This may take a few minutes..."
+    
+    local submission_output
+    submission_output=$(xcrun notarytool submit "${dmg_path}" \
+        --apple-id "${apple_id}" \
+        --team-id "${team_id}" \
+        --password "${password}" \
+        --wait 2>&1)
+    
+    if echo "$submission_output" | grep -q "status: Accepted"; then
+        print_step "Notarization accepted!"
+        
+        print_step "Stapling notarization ticket..."
+        if xcrun stapler staple "${dmg_path}"; then
+            print_step "Notarization ticket stapled successfully"
+            return 0
+        else
+            print_warning "Failed to staple ticket"
+            return 1
+        fi
+    else
+        print_error "Notarization failed:"
+        echo "$submission_output"
+        return 1
+    fi
+}
+
+find_signing_identity() {
+    # Try to find Developer ID Application certificate
+    local identity
+    identity=$(security find-identity -v -p codesigning 2>/dev/null | \
+        grep "Developer ID Application" | \
+        head -1 | \
+        sed -E 's/.*"([^"]+)".*/\1/')
+    
+    if [ -n "$identity" ]; then
+        echo "$identity"
+        return 0
+    fi
+    
+    return 1
+}
+
 #-------------------------------------------------------------------------------
 # Main Script
 #-------------------------------------------------------------------------------
+
+# Parse command line arguments
+APP_PATH_ARG=""
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --skip-signing)
+            SKIP_SIGNING=true
+            shift
+            ;;
+        --skip-notarization)
+            SKIP_NOTARIZATION=true
+            shift
+            ;;
+        *)
+            APP_PATH_ARG="$1"
+            shift
+            ;;
+    esac
+done
 
 echo ""
 echo "╔══════════════════════════════════════════════════════════════╗"
@@ -109,7 +271,7 @@ echo ""
 # Step 1: Find the app
 print_step "Locating ClipDiff.app..."
 
-APP_PATH=$(find_app "$1" || echo "")
+APP_PATH=$(find_app "$APP_PATH_ARG" || echo "")
 
 if [ -z "$APP_PATH" ] || [ ! -d "$APP_PATH" ]; then
     print_error "Could not find ClipDiff.app"
@@ -148,6 +310,39 @@ mkdir -p "${STAGING_DIR}/dmg_contents"
 # Step 3: Copy app to staging
 print_step "Copying ClipDiff.app to staging area..."
 cp -R "${APP_PATH}" "${STAGING_DIR}/dmg_contents/"
+APP_COPY="${STAGING_DIR}/dmg_contents/ClipDiff.app"
+
+# Step 3.5: Sign the app if needed
+SIGNING_IDENTITY=""
+if [ "$SKIP_SIGNING" = false ]; then
+    # Check if app is already signed
+    if check_app_signing "${APP_COPY}"; then
+        print_step "App is already signed"
+    else
+        # Try to find signing identity
+        if [ -n "$DEVELOPER_ID_NAME" ]; then
+            SIGNING_IDENTITY="$DEVELOPER_ID_NAME"
+        else
+            SIGNING_IDENTITY=$(find_signing_identity || echo "")
+        fi
+        
+        if [ -n "$SIGNING_IDENTITY" ]; then
+            if sign_app "${APP_COPY}" "${SIGNING_IDENTITY}"; then
+                echo "   Using identity: ${SIGNING_IDENTITY}"
+            else
+                print_warning "App signing failed, continuing without signature"
+                print_warning "Users may see Gatekeeper warnings"
+                SIGNING_IDENTITY=""
+            fi
+        else
+            print_warning "No Developer ID certificate found"
+            print_warning "App will not be signed - users may see Gatekeeper warnings"
+            print_warning "To sign: Set DEVELOPER_ID_NAME in .dmg_config or environment"
+        fi
+    fi
+else
+    print_step "Skipping app signing (--skip-signing flag)"
+fi
 
 # Step 4: Create Applications symlink (alias)
 print_step "Creating Applications shortcut..."
@@ -233,7 +428,33 @@ hdiutil convert \
     -o "${OUTPUT_DIR}/${DMG_FILENAME}" \
     -quiet
 
-# Step 10: Verify the DMG
+# Step 10: Sign the DMG if we have a signing identity
+if [ "$SKIP_SIGNING" = false ] && [ -n "$SIGNING_IDENTITY" ]; then
+    if ! sign_dmg "${OUTPUT_DIR}/${DMG_FILENAME}" "${SIGNING_IDENTITY}"; then
+        print_warning "DMG signing failed, but DMG was created"
+    fi
+fi
+
+# Step 11: Notarize the DMG if credentials are available
+if [ "$SKIP_NOTARIZATION" = false ] && [ -n "$SIGNING_IDENTITY" ]; then
+    if [ -n "$APPLE_ID" ] && [ -n "$APPLE_TEAM_ID" ] && [ -n "$NOTARIZATION_PASSWORD" ]; then
+        if notarize_dmg "${OUTPUT_DIR}/${DMG_FILENAME}" "${APPLE_ID}" "${APPLE_TEAM_ID}" "${NOTARIZATION_PASSWORD}"; then
+            print_step "DMG is signed and notarized - ready for distribution!"
+        else
+            print_warning "Notarization failed, but DMG was created"
+            print_warning "Users may see Gatekeeper warnings"
+        fi
+    else
+        print_warning "Notarization skipped: missing credentials"
+        print_warning "Set APPLE_ID, APPLE_TEAM_ID, and NOTARIZATION_PASSWORD in .dmg_config"
+    fi
+else
+    if [ "$SKIP_NOTARIZATION" = true ]; then
+        print_step "Skipping notarization (--skip-notarization flag)"
+    fi
+fi
+
+# Step 12: Verify the DMG
 print_step "Verifying DMG integrity..."
 hdiutil verify "${OUTPUT_DIR}/${DMG_FILENAME}" -quiet
 
@@ -248,12 +469,44 @@ echo ""
 echo "   Output: ${OUTPUT_DIR}/${DMG_FILENAME}"
 echo "   Size:   ${FINAL_SIZE}"
 echo ""
+
+# Check signing status
+if [ -n "$SIGNING_IDENTITY" ]; then
+    if codesign -dv "${OUTPUT_DIR}/${DMG_FILENAME}" 2>&1 | grep -q "code object is not signed"; then
+        echo "   Status: ⚠️  Not signed"
+    else
+        echo "   Status: ✅ Signed"
+    fi
+else
+    echo "   Status: ⚠️  Not signed"
+fi
+
+# Check notarization status
+if xcrun stapler validate "${OUTPUT_DIR}/${DMG_FILENAME}" 2>/dev/null | grep -q "The validate action worked"; then
+    echo "   Notarization: ✅ Notarized"
+else
+    echo "   Notarization: ⚠️  Not notarized"
+fi
+
+echo ""
 echo "To test the DMG:"
 echo "   open ${OUTPUT_DIR}/${DMG_FILENAME}"
 echo ""
-echo "For distribution, consider signing and notarizing:"
-echo "   codesign --sign \"Developer ID Application: NAME (TEAM_ID)\" ${DMG_FILENAME}"
-echo "   xcrun notarytool submit ${DMG_FILENAME} --apple-id EMAIL --team-id TEAM_ID --password @keychain:AC_PASSWORD --wait"
-echo "   xcrun stapler staple ${DMG_FILENAME}"
+
+if [ -z "$SIGNING_IDENTITY" ] || [ -z "$APPLE_ID" ]; then
+    echo "⚠️  To avoid Gatekeeper warnings, configure signing and notarization:"
+    echo ""
+    echo "1. Create .dmg_config file in project root:"
+    echo "   DEVELOPER_ID_NAME=\"Developer ID Application: Your Name (TEAM_ID)\""
+    echo "   APPLE_ID=\"your@email.com\""
+    echo "   APPLE_TEAM_ID=\"TEAM_ID\""
+    echo "   NOTARIZATION_PASSWORD=\"@keychain:AC_PASSWORD\""
+    echo ""
+    echo "2. Create App-Specific Password:"
+    echo "   https://appleid.apple.com → Sign-In and Security → App-Specific Passwords"
+    echo "   Add password to keychain:"
+    echo "   xcrun notarytool store-credentials AC_PASSWORD --apple-id YOUR_EMAIL --team-id TEAM_ID"
+    echo ""
+fi
 echo ""
 
