@@ -224,10 +224,21 @@ notarize_dmg() {
 }
 
 find_signing_identity() {
-    # Try to find Developer ID Application certificate
+    # Try to find Developer ID Application certificate (preferred)
     local identity
     identity=$(security find-identity -v -p codesigning 2>/dev/null | \
         grep "Developer ID Application" | \
+        head -1 | \
+        sed -E 's/.*"([^"]+)".*/\1/')
+    
+    if [ -n "$identity" ]; then
+        echo "$identity"
+        return 0
+    fi
+    
+    # Fallback: Try Apple Distribution (may work but not recommended for non-App Store)
+    identity=$(security find-identity -v -p codesigning 2>/dev/null | \
+        grep "Apple Distribution" | \
         head -1 | \
         sed -E 's/.*"([^"]+)".*/\1/')
     
@@ -312,13 +323,39 @@ print_step "Copying ClipDiff.app to staging area..."
 cp -R "${APP_PATH}" "${STAGING_DIR}/dmg_contents/"
 APP_COPY="${STAGING_DIR}/dmg_contents/ClipDiff.app"
 
-# Step 3.5: Sign the app if needed
+# Step 3.5: Sign the app if needed and get signing identity for DMG
 SIGNING_IDENTITY=""
 if [ "$SKIP_SIGNING" = false ]; then
     # Check if app is already signed
     if check_app_signing "${APP_COPY}"; then
         print_step "App is already signed"
+        
+        # Extract signing identity from app for DMG signing
+        if [ -n "$DEVELOPER_ID_NAME" ]; then
+            SIGNING_IDENTITY="$DEVELOPER_ID_NAME"
+        else
+            # Try to find the identity used to sign the app
+            app_identity=$(codesign -dvv "${APP_COPY}" 2>&1 | grep -E "^Authority" | head -1 | sed -E 's/^Authority=([^:]+).*/\1/')
+            
+            if [ -n "$app_identity" ]; then
+                # Find matching certificate
+                SIGNING_IDENTITY=$(security find-identity -v -p codesigning 2>/dev/null | \
+                    grep "$app_identity" | \
+                    head -1 | \
+                    sed -E 's/.*"([^"]+)".*/\1/')
+            fi
+            
+            # If not found, try to find any Developer ID or Apple Distribution
+            if [ -z "$SIGNING_IDENTITY" ]; then
+                SIGNING_IDENTITY=$(find_signing_identity || echo "")
+            fi
+        fi
+        
+        if [ -n "$SIGNING_IDENTITY" ]; then
+            echo "   Found signing identity for DMG: ${SIGNING_IDENTITY}"
+        fi
     else
+        # App is not signed, try to sign it
         # Try to find signing identity
         if [ -n "$DEVELOPER_ID_NAME" ]; then
             SIGNING_IDENTITY="$DEVELOPER_ID_NAME"
@@ -327,6 +364,13 @@ if [ "$SKIP_SIGNING" = false ]; then
         fi
         
         if [ -n "$SIGNING_IDENTITY" ]; then
+            # Check if using Apple Distribution (warn user)
+            if echo "$SIGNING_IDENTITY" | grep -q "Apple Distribution"; then
+                print_warning "Using Apple Distribution certificate (not ideal for non-App Store distribution)"
+                print_warning "For best results, create a Developer ID Application certificate:"
+                print_warning "  Xcode → Settings → Accounts → Manage Certificates → + → Developer ID Application"
+            fi
+            
             if sign_app "${APP_COPY}" "${SIGNING_IDENTITY}"; then
                 echo "   Using identity: ${SIGNING_IDENTITY}"
             else
@@ -335,9 +379,10 @@ if [ "$SKIP_SIGNING" = false ]; then
                 SIGNING_IDENTITY=""
             fi
         else
-            print_warning "No Developer ID certificate found"
+            print_warning "No Developer ID or Apple Distribution certificate found"
             print_warning "App will not be signed - users may see Gatekeeper warnings"
-            print_warning "To sign: Set DEVELOPER_ID_NAME in .dmg_config or environment"
+            print_warning "To sign: Create Developer ID Application certificate in Xcode"
+            print_warning "  Xcode → Settings → Accounts → Manage Certificates → + → Developer ID Application"
         fi
     fi
 else
